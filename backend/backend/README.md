@@ -88,3 +88,11 @@ docker-compose exec api pytest -v
 ## Environment Variables
 
 See `.env.example` for all configurable options.
+
+## Deployment (Render)
+
+The repository root contains a `render.yaml` Blueprint that deploys this backend as a Docker web service along with the static frontend. It sets `APP_ENV=production`, `DEBUG=false`, and generates `SECRET_KEY`; you only need to supply `MONGO_URI` (MongoDB Atlas).
+
+The server binds its HTTP port immediately and initializes MongoDB in the background, so Render's port scan succeeds even if Atlas takes a few seconds to respond. `GET /health` includes `db_ready` to indicate when the database connection and indexes are ready.
+
+For manual setup, use runtime **Docker** (or Python with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`), root directory `backend/backend`, and health check path `/ready`. `/health` is a simple liveness probe; `/ready` returns 503 until MongoDB is reachable and indexes exist. See the root [`DEPLOYMENT.md`](../../DEPLOYMENT.md) for the full guide.

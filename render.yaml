@@ -1,0 +1,107 @@
+# Render Blueprint for Charge Grid
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Creates two services:
+#   - chargegrid-api : FastAPI backend (Docker) with WebSockets + background tasks
+#   - chargegrid-web : React/Vite frontend (static site)
+#
+# The backend's public URL is injected into the frontend build, and the
+# frontend's public URL is injected into the backend for CORS. The only value
+# you must provide during setup is MONGO_URI (a MongoDB Atlas connection string).
+#
+# Note: the default `free` plan for the API spins down after inactivity. The
+# first request after a spin-down takes a few seconds while the service wakes.
+
+services:
+  - type: web
+    name: chargegrid-api
+    runtime: docker
+    rootDir: backend/backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    # Render waits for this to return 200 before routing traffic, so the API is
+    # not exposed until MongoDB is reachable and indexes exist. /health stays
+    # available as a simple liveness probe.
+    healthCheckPath: /ready
+    autoDeployTrigger: commit
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      # Required: MongoDB Atlas connection string
+      # e.g. mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB_NAME
+        value: chargegrid
+      # Generated once by Render and persisted across deploys
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: ALLOCATOR_INTERVAL_SECONDS
+        value: "60"
+      - key: SITE_POWER_CAP_KW
+        value: "50"
+      - key: WS_HEARTBEAT_INTERVAL
+        value: "30"
+      # Keep the demo telemetry simulator running for live dashboard updates.
+      # Set to "false" if only real charger telemetry should drive sessions.
+      - key: ENABLE_SIMULATOR
+        value: "true"
+      # Production starts with an empty database; register the first tenant
+      # from the frontend (or via POST /api/v1/auth/register).
+      # Set to "true" to seed demo data into an EMPTY database (includes the
+      # well-known demo login site-a / demo123 - not recommended for public use).
+      - key: SEED_DEMO_DATA
+        value: "false"
+      # CORS origins come from FRONTEND_URL below. The regex is a safety net so
+      # the frontend works even if the service reference is not resolved yet.
+      - key: CORS_ALLOWED_ORIGINS
+        value: "[]"
+      - key: CORS_ALLOW_ORIGIN_REGEX
+        value: 'https://[a-z0-9-]+\.onrender\.com'
+      - key: FRONTEND_URL
+        fromService:
+          name: chargegrid-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: chargegrid-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Injected at build time. The frontend appends /api/v1 when the URL has
+      # no path (RENDER_EXTERNAL_URL has no path).
+      - key: VITE_API_BASE_URL
+        fromService:
+          name: chargegrid-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      # Single-page app fallback for client-side routes
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

@@ -1,8 +1,28 @@
+import asyncio
+
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.core.config import get_settings
 
 settings = get_settings()
+
+# Set once indexes have been created and the database is reachable. Background
+# loops wait on this so the web server can bind its port immediately on hosts
+# like Render that require an open port within a short startup window.
+db_ready_event = asyncio.Event()
+
+
+def mark_db_ready() -> None:
+    db_ready_event.set()
+
+
+def is_db_ready() -> bool:
+    return db_ready_event.is_set()
+
+
+async def wait_for_db() -> None:
+    await db_ready_event.wait()
+
 
 # Lazy connection: AsyncIOMotorClient does not connect until first operation.
 client: AsyncIOMotorClient = AsyncIOMotorClient(

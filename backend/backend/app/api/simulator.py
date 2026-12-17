@@ -13,7 +13,7 @@ import random
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
-from app.db.session import db as mongo_db, get_next_id
+from app.db.session import db as mongo_db, get_next_id, wait_for_db
 from app.models import (
     ChargerStatus, PriorityTier,
     SessionStatus, UserRole
@@ -306,6 +306,9 @@ async def simulator_loop():
     - Handle scripted disconnect
     """
     tick = 0
+
+    # Wait until MongoDB indexes are ready before touching the database.
+    await wait_for_db()
 
     while True:
         try:

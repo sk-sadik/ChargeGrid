@@ -380,7 +380,11 @@ CORS_ALLOWED_ORIGINS=["http://localhost:3000"]
 | `ALLOCATOR_INTERVAL_SECONDS` | Automatic allocator interval | `60` |
 | `SITE_POWER_CAP_KW` | Default site power cap | `50` |
 | `WS_HEARTBEAT_INTERVAL` | WebSocket heartbeat interval | `30` |
-| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins | `["http://localhost:3000"]` |
+| `ENABLE_SIMULATOR` | Run the demo telemetry simulator | `true` |
+| `SEED_DEMO_DATA` | Seed demo data (defaults to true only in development) | `false` |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins (JSON array or comma-separated) | `["http://localhost:3000"]` |
+| `FRONTEND_URL` | Single frontend origin appended to CORS allowlist | `https://app.example.com` |
+| `CORS_ALLOW_ORIGIN_REGEX` | Optional regex for allowed origins | `https://[a-z0-9-]+\.onrender\.com` |
 
 ### Important
 
@@ -693,6 +697,22 @@ Before deploying to production:
 10. Do not expose database credentials in source control.
 
 The application already prevents non-development startup when the default JWT secret is still being used.
+
+## Deploying to Render (Blueprint)
+
+The repository root contains a `render.yaml` that deploys the whole stack on Render:
+
+- **`chargegrid-api`** — FastAPI backend as a Docker web service (`backend/backend`), readiness check at `/ready` (liveness at `/health`), `SECRET_KEY` generated automatically.
+- **`chargegrid-web`** — React/Vite frontend as a static site (`frontend`), with the SPA rewrite `/*` → `/index.html`.
+
+Steps:
+
+1. Push the repo to GitHub.
+2. In Render, choose **New + → Blueprint** and select the repo.
+3. When prompted, paste your MongoDB Atlas connection string as `MONGO_URI`.
+4. After the first deploy, open the `chargegrid-web` URL and register your first tenant (production starts empty; no demo users).
+
+The frontend `VITE_API_BASE_URL` and backend `FRONTEND_URL` are wired automatically via each service's `RENDER_EXTERNAL_URL`. See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the full Render guide, manual setup, and troubleshooting.
 
 ---
 

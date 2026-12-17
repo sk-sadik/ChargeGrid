@@ -8,8 +8,7 @@ import {
   AllocatorResponse,
   PriorityTier,
 } from '../types';
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1').replace(/\/+$/, '');
+import { API_BASE_URL } from './config';
 
 let authToken: string | null = localStorage.getItem('gridcharge_jwt');
 

@@ -12,9 +12,10 @@ export const AuthModal: React.FC = () => {
   
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   
-  // Login state
-  const [username, setUsername] = useState<string>('site-a');
-  const [password, setPassword] = useState<string>('demo123');
+  // Pre-fill demo credentials only in local development (vite dev).
+  // Production builds start empty so demo credentials are not advertised.
+  const [username, setUsername] = useState<string>(import.meta.env.DEV ? 'site-a' : '');
+  const [password, setPassword] = useState<string>(import.meta.env.DEV ? 'demo123' : '');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 

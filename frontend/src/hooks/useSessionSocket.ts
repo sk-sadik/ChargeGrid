@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChargingSession, Charger, Vehicle, PriorityTier, AlertNotification, Tenant } from '../types';
 import { api, getAuthToken } from '../services/api';
+import { API_BASE_URL } from '../services/config';
 
 export interface SessionSocketState {
   sessions: ChargingSession[];
@@ -83,9 +84,8 @@ export function useSessionSocket(tenantId?: number): SessionSocketState {
     let reconnectDelay = 2000;
 
     const connectWebSocket = () => {
-      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1').replace(/\/+$/, '');
-      const wsProtocol = apiBase.startsWith('https') ? 'wss:' : 'ws:';
-      const host = apiBase.replace(/^https?:\/\//, '').replace(/\/api\/v1\/?$/, '');
+      const wsProtocol = API_BASE_URL.startsWith('https') ? 'wss:' : 'ws:';
+      const host = API_BASE_URL.replace(/^https?:\/\//, '').replace(/\/api\/v1\/?$/, '');
       const wsUrl = `${wsProtocol}//${host}/api/v1/ws/live/${tenantId}?token=${encodeURIComponent(token)}`;
 
       const socket = new WebSocket(wsUrl);
